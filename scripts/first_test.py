@@ -4,6 +4,7 @@ import time
 from datetime import datetime
 from os import getenv
 from pathlib import Path
+from subprocess import run
 from tempfile import mkdtemp
 
 from pydoll.protocol.browser.types import DownloadBehavior
@@ -111,16 +112,28 @@ def get_tab_target_id(browser: Chrome) -> str:
     return targets[0]["targetId"]
 
 
-def save_page(browser: Chrome, target_id: str, url: str, destination: Path) -> None:
+def save_page(browser: Chrome, tab: Tab, target_id: str | None, destination: Path) -> None:
     directory = destination.parent
     existing_files = set(directory.iterdir())
-    browser.execute_command(
-        {
-            "method": "Extensions.triggerAction",
-            "params": {"id": SINGLEFILE_ID, "targetId": target_id},
-        },
-        timeout=TIMEOUT,
-    )
+    url = tab.current_url()
+    if target_id is None:
+        tab.bring_to_front()
+        run(
+            [
+                "xdotool", "search", "--onlyvisible", "--class", "^chromium$",
+                "windowfocus", "--sync", "key", "--clearmodifiers", "ctrl+shift+y",
+            ],
+            check=True,
+            timeout=TIMEOUT,
+        )
+    else:
+        browser.execute_command(
+            {
+                "method": "Extensions.triggerAction",
+                "params": {"id": SINGLEFILE_ID, "targetId": target_id},
+            },
+            timeout=TIMEOUT,
+        )
 
     deadline = time.monotonic() + SAVE_TIMEOUT
     source_url = f"url: {url}".encode()
@@ -168,7 +181,7 @@ def test_browser() -> None:
         with Chrome(options=options) as browser:
             tab = browser.start()
             tab.apply_fingerprint(FINGERPRINTS['linux_container'])
-            target_id = get_tab_target_id(browser)
+            target_id = None if sys.platform == "linux" else get_tab_target_id(browser)
             browser.set_download_behavior(DownloadBehavior.ALLOW, download_path=str(run_dir))
             for name, url, check in checks:
                 try:
@@ -186,7 +199,7 @@ def test_browser() -> None:
 
                 destination = run_dir / f"{name.lower()}.html"
                 try:
-                    save_page(browser, target_id, tab.current_url(), destination)
+                    save_page(browser, tab, target_id, destination)
                 except Exception as error:
                     record_error(f"{name} / SingleFile", error, failures)
                 else:

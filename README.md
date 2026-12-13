@@ -26,6 +26,8 @@ docker compose run --build --rm browser-check
 
 Контейнер запускает `scripts/first_test.py`, последовательно проверяет BrowserScan, CreepJS, SannySoft и Pixelscan в одной вкладке и сохраняет HTML каждого запуска в отдельную папку в Docker-томе `snapshots`. Том доступен внутри контейнера по пути `/app/snapshots` и сохраняется после `run --rm`. Если результат проверки отрицательный, скрипт всё равно сохраняет загруженную страницу и возвращает код `1` по завершении.
 
+В Linux-контейнере `xdotool` отправляет штатную комбинацию SingleFile `Ctrl+Shift+Y` в окно Chromium внутри Xvfb. Если в сохранённом профиле назначено другое сочетание, проверь настройку SingleFile на странице `chrome://extensions/shortcuts`.
+
 Профиль «Основной пользователь» сохраняется в томе `chromium-profile`. Windows-профиль хранится отдельно в `.chromium-profile`.
 
 Compose использует [профиль seccomp из Playwright v1.64.1](https://github.com/microsoft/playwright/blob/v1.64.1/utils/docker/seccomp_profile.json), чтобы Chromium мог запускать свою песочницу в Linux-контейнере.
