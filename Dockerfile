@@ -28,7 +28,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --create-home --uid 1000 browser \
-    && install -d -o browser -g browser /home/browser/profile /app/snapshots
+    && install -d -m 0700 -o browser -g browser /app/storage /app/storage/profile /app/storage/snapshots
 
 WORKDIR /app
 COPY --from=dependencies /app/.venv .venv
@@ -38,11 +38,11 @@ COPY --from=singlefile /opt/singlefile/ /opt/singlefile/
 
 ENV AE_BROWSER_BIN_PATH=/usr/bin/chromium \
     AE_CHROMIUM_ANGLE=swiftshader \
-    AE_PROFILE_DIR=/home/browser/profile \
+    AE_PROFILE_DIR=/app/storage/profile \
     AE_SINGLEFILE_DIR=/opt/singlefile \
-    AE_SNAPSHOTS_DIR=/app/snapshots \
+    AE_SNAPSHOTS_DIR=/app/storage/snapshots \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
 USER browser
-CMD ["flock", "--nonblock", "/home/browser/profile/.run.lock", "xvfb-run", "--auto-servernum", "/app/.venv/bin/python", "scripts/first_test.py"]
+CMD ["sh", "-ec", "mkdir -p \"$AE_PROFILE_DIR\" \"$AE_SNAPSHOTS_DIR\"; exec flock --nonblock \"$AE_PROFILE_DIR/.run.lock\" xvfb-run --auto-servernum /app/.venv/bin/python scripts/first_test.py"]

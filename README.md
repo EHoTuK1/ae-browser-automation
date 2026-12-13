@@ -24,11 +24,11 @@ flock --nonblock "$AE_PROFILE_DIR/.run.lock" xvfb-run --auto-servernum /app/.ven
 docker compose run --build --rm browser-check
 ```
 
-Контейнер запускает `scripts/first_test.py`, последовательно проверяет BrowserScan, CreepJS, SannySoft и Pixelscan в одной вкладке и сохраняет HTML каждого запуска в отдельную папку в Docker-томе `snapshots`. Том доступен внутри контейнера по пути `/app/snapshots` и сохраняется после `run --rm`. Если результат проверки отрицательный, скрипт всё равно сохраняет загруженную страницу и возвращает код `1` по завершении.
+Контейнер запускает `scripts/first_test.py`, последовательно проверяет BrowserScan, CreepJS, SannySoft и Pixelscan в одной вкладке и сохраняет HTML каждого запуска в отдельную папку в `/app/storage/snapshots`. Том `storage` смонтирован в `/app/storage` и сохраняется после `run --rm`. Если результат проверки отрицательный, скрипт всё равно сохраняет загруженную страницу и возвращает код `1` по завершении.
 
 В Linux-контейнере `xdotool` отправляет штатную комбинацию SingleFile `Ctrl+Shift+Y` в окно Chromium внутри Xvfb. Если в сохранённом профиле назначено другое сочетание, проверь настройку SingleFile на странице `chrome://extensions/shortcuts`.
 
-Профиль «Основной пользователь» сохраняется в томе `chromium-profile`. Windows-профиль хранится отдельно в `.chromium-profile`.
+Профиль «Основной пользователь» сохраняется в `/app/storage/profile` в том же томе. При запуске Python напрямую на Windows профиль хранится в `.chromium-profile`.
 
 Compose использует [профиль seccomp из Playwright v1.64.1](https://github.com/microsoft/playwright/blob/v1.64.1/utils/docker/seccomp_profile.json), чтобы Chromium мог запускать свою песочницу в Linux-контейнере.
 
@@ -72,8 +72,35 @@ sudo docker compose version
 ```bash
 git clone 'URL_репозитория' ae-browser-automation
 cd ae-browser-automation
+```
+
+Для хранения данных в `/home/user/storage` один раз создай подкаталоги под пользователем `user` и подключи `compose.debian.yaml` как локальный override. При уже существующем `compose.override.yaml` добавь в него настройки тома из `compose.debian.yaml`.
+
+```bash
+install -d -m 0700 /home/user/storage/profile /home/user/storage/snapshots
+ln -s compose.debian.yaml compose.override.yaml
 sudo docker compose build browser-check
 ```
+
+В результате профиль доступен на хосте в `/home/user/storage/profile`, а HTML — в `/home/user/storage/snapshots`. Контейнер пишет от UID и GID `1000`. Для другого пути задай `AE_HOST_STORAGE_DIR` в локальном `.env`, указав существующий абсолютный каталог, доступный этому пользователю.
+
+#### Перенос данных из двух старых томов
+
+Если на сервере есть прежние тома, дождись окончания активных прогонов и выполни команды перед первым запуском с новым хранилищем. Исходные тома подключаются только для чтения. Копирование сохраняет существующие файлы в папках назначения.
+
+```bash
+sudo docker volume inspect ae-browser-automation_chromium-profile ae-browser-automation_snapshots >/dev/null &&
+sudo docker run --rm --network none \
+  --mount type=volume,source=ae-browser-automation_chromium-profile,target=/old-profile,readonly \
+  --mount type=volume,source=ae-browser-automation_snapshots,target=/old-snapshots,readonly \
+  --mount type=bind,source=/home/user/storage,target=/storage \
+  ae-browser-automation-browser-check:latest sh -ec '
+    cp -a --update=none /old-profile/. /storage/profile/
+    cp -a --update=none /old-snapshots/. /storage/snapshots/
+  '
+```
+
+#### Запуск
 
 Быстрая проверка открывает локальную страницу и печатает `Pydoll Chromium OK`.
 
@@ -102,13 +129,21 @@ sudo docker compose run --rm -T -e AE_BROWSER_START_TIMEOUT=60 \
 
 ### Просмотр и выгрузка снапшотов
 
+С привязкой к `/home/user/storage` файлы доступны напрямую на Debian.
+
 ```bash
-sudo docker compose run --rm -T browser-check ls -lt /app/snapshots
-sudo docker compose run --rm -T browser-check tar -czf - -C /app/snapshots . \
+ls -lt /home/user/storage/snapshots
+```
+
+Просмотреть и выгрузить файлы также можно через Compose.
+
+```bash
+sudo docker compose run --rm -T browser-check ls -lt /app/storage/snapshots
+sudo docker compose run --rm -T browser-check tar -czf - -C /app/storage/snapshots . \
   > "../snapshots-$(date +%Y%m%d-%H%M%S).tar.gz"
 ```
 
-Вторая команда выгружает архив в каталог рядом с репозиторием. `docker compose down` сохраняет именованные тома. Флаг `--volumes` удаляет и снапшоты, и профиль Chromium.
+Вторая команда выгружает архив в каталог рядом с репозиторием. `docker compose down` сохраняет том `storage`. С флагом `--volumes` Compose удаляет том Docker. Если том привязан к каталогу хоста, файлы остаются в этом каталоге.
 
 ## Запуск на Windows
 

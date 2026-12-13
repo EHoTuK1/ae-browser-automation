@@ -1,0 +1,7 @@
+volumes:
+  storage:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${AE_HOST_STORAGE_DIR:-/home/user/storage}

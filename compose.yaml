@@ -9,9 +9,7 @@ services:
     environment:
       TZ: Asia/Krasnoyarsk
     volumes:
-      - chromium-profile:/home/browser/profile
-      - snapshots:/app/snapshots
+      - storage:/app/storage
 
 volumes:
-  chromium-profile:
-  snapshots:
+  storage:
