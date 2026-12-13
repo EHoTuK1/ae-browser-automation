@@ -162,6 +162,7 @@ def record_error(name: str, error: Exception, failures: list[Exception]) -> None
 
 
 def test_browser() -> None:
+    print(f"[CONFIG] Page load timeout: {NAVIGATION_TIMEOUT}s", flush=True)
     options = create_browser_options()
     options.add_argument(f"--load-extension={SINGLEFILE_DIR}")
     checks = (

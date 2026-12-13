@@ -87,10 +87,10 @@ sudo docker compose run --rm -T browser-check /app/.venv/bin/python main.py
 sudo docker compose run --rm -T browser-check
 ```
 
-Полный прогон ждёт завершения загрузки каждой страницы до 90 секунд. Для медленного соединения лимит можно изменить через `AE_NAVIGATION_TIMEOUT`.
+Полный прогон ждёт завершения загрузки каждой страницы до 90 секунд. Действующий лимит появляется в начале прогона в строке `[CONFIG] Page load timeout`. После обновления исходников используй `--build`, чтобы пересобрать образ. Лимит можно задать при запуске через `AE_NAVIGATION_TIMEOUT`.
 
 ```bash
-sudo docker compose run --rm -T -e AE_NAVIGATION_TIMEOUT=120 browser-check
+sudo docker compose run --build --rm -T -e AE_NAVIGATION_TIMEOUT=120 browser-check
 ```
 
 Обе проверки ждут ответа Chromium через DevTools до 30 секунд. Если запуск на сервере занимает больше времени, увеличь тайм-аут в секундах через `AE_BROWSER_START_TIMEOUT`.
