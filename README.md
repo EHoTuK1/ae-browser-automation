@@ -85,6 +85,13 @@ sudo docker compose run --rm -T browser-check /app/.venv/bin/python main.py
 sudo docker compose run --rm -T browser-check
 ```
 
+Обе проверки ждут ответа Chromium через DevTools до 30 секунд. Если запуск на сервере занимает больше времени, увеличь тайм-аут в секундах через `AE_BROWSER_START_TIMEOUT`.
+
+```bash
+sudo docker compose run --rm -T -e AE_BROWSER_START_TIMEOUT=60 \
+  browser-check /app/.venv/bin/python main.py
+```
+
 ### Просмотр и выгрузка снапшотов
 
 ```bash

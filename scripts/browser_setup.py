@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pydoll.sync import ChromiumOptions
 
-from const import BROWSER_BIN_PATH
+from const import BROWSER_BIN_PATH, BROWSER_START_TIMEOUT
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 PROFILE_DIR = Path(getenv("AE_PROFILE_DIR", str(PROJECT_DIR / ".chromium-profile"))).resolve()
@@ -19,6 +19,7 @@ def create_browser_options() -> ChromiumOptions:
     options = ChromiumOptions()
     options.binary_location = BROWSER_BIN_PATH
     options.headless = False
+    options.start_timeout = BROWSER_START_TIMEOUT
     options.webrtc_leak_protection = True 
     options.add_argument('--lang=ru-RU')
     options.set_accept_languages('ru-RU,ru;q=0.9,en;q=0.8')
