@@ -1,0 +1,17 @@
+services:
+  browser-check:
+    build: .
+    hostname: ae-browser-check
+    init: true
+    shm_size: 256m
+    security_opt:
+      - seccomp=./chromium-seccomp.json
+    environment:
+      TZ: Asia/Krasnoyarsk
+    volumes:
+      - chromium-profile:/home/browser/profile
+      - snapshots:/app/snapshots
+
+volumes:
+  chromium-profile:
+  snapshots:

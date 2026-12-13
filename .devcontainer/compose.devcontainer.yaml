@@ -1,0 +1,9 @@
+services:
+  browser-check:
+    build: !reset null
+    image: ae-browser-automation-browser-check:latest
+    pull_policy: never
+    working_dir: /workspace
+    command: ["sleep", "infinity"]
+    volumes:
+      - .:/workspace
