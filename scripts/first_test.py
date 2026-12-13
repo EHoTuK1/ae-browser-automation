@@ -14,6 +14,7 @@ from browser_setup import PROFILE_DIR, PROJECT_DIR, create_browser_options, prep
 from f_config import FINGERPRINTS
 
 TIMEOUT = 30
+NAVIGATION_TIMEOUT = int(getenv("AE_NAVIGATION_TIMEOUT", "90"))
 SAVE_TIMEOUT = 90
 SINGLEFILE_DIR = Path(getenv("AE_SINGLEFILE_DIR", str(PROFILE_DIR / "singlefile"))).resolve()
 SINGLEFILE_ID = "mpiodijhokgodhhofbcjdecpffjipkle"
@@ -185,7 +186,7 @@ def test_browser() -> None:
             browser.set_download_behavior(DownloadBehavior.ALLOW, download_path=str(run_dir))
             for name, url, check in checks:
                 try:
-                    tab.go_to(url, timeout=TIMEOUT)
+                    tab.go_to(url, timeout=NAVIGATION_TIMEOUT)
                 except Exception as error:
                     record_error(name, error, failures)
                     continue
