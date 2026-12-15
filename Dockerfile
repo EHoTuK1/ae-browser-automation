@@ -45,4 +45,4 @@ ENV AE_BROWSER_BIN_PATH=/usr/bin/chromium \
     PYTHONDONTWRITEBYTECODE=1
 
 USER browser
-CMD ["sh", "-ec", "mkdir -p \"$AE_PROFILE_DIR\" \"$AE_SNAPSHOTS_DIR\"; exec flock --nonblock \"$AE_PROFILE_DIR/.run.lock\" xvfb-run --auto-servernum /app/.venv/bin/python scripts/first_test.py"]
+CMD ["sh", "-ec", "mkdir -p \"$AE_PROFILE_DIR\" \"$AE_SNAPSHOTS_DIR\"; exec flock --nonblock \"$AE_PROFILE_DIR/.run.lock\" xvfb-run --auto-servernum --server-args=\"-screen 0 1920x1080x24\" /app/.venv/bin/python \"${AE_BROWSER_SCRIPT:-scripts/first_test.py}\""]

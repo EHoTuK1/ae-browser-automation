@@ -9,7 +9,7 @@ VS Code запустит контейнер из локального образ
 Проверка браузера запускается по необходимости из терминала VS Code:
 
 ```bash
-flock --nonblock "$AE_PROFILE_DIR/.run.lock" xvfb-run --auto-servernum /app/.venv/bin/python scripts/first_test.py
+flock --nonblock "$AE_PROFILE_DIR/.run.lock" xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" /app/.venv/bin/python scripts/first_test.py
 ```
 
 Для первого создания образа или обновления зависимостей после изменения `uv.lock` выполни `docker compose build browser-check` в корне проекта на Windows. Если контейнер уже создан, примени новый образ через **Dev Containers: Rebuild Container**. Правки Python-файлов видны сразу.
@@ -150,3 +150,21 @@ sudo docker compose run --rm -T browser-check tar -czf - -C /app/storage/snapsho
 ```powershell
 uv run --no-sync python -X utf8 scripts/first_test.py
 ```
+
+## Снапшот каталога НАШ.ДОМ.РФ
+
+Скрипт открывает каталог строящихся новостроек Новосибирска с текущими настройками Chromium. Через 11 секунд после загрузки он запускает SingleFile, дожидается `nashdom-novosibirsk.html` и закрывает браузер.
+
+На Windows из корня проекта выполни:
+
+```powershell
+uv run --no-sync python -X utf8 scripts/capture_nashdom.py
+```
+
+Через Docker Compose:
+
+```sh
+docker compose run --build --rm -T -e AE_BROWSER_SCRIPT=scripts/capture_nashdom.py browser-check
+```
+
+Путь к файлу появится в строке `[SAVED]`. По умолчанию на Windows файл пишется в `snapshots`, в Docker в `/app/storage/snapshots` на томе `storage`.

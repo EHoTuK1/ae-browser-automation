@@ -11,3 +11,5 @@ scripts/*
 !scripts/browser_setup.py
 !scripts/f_config.py
 !scripts/open_gmail.py
+!scripts/singlefile.py
+!scripts/capture_nashdom.py

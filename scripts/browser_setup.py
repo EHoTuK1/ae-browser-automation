@@ -8,6 +8,7 @@ from const import BROWSER_BIN_PATH, BROWSER_START_TIMEOUT
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 PROFILE_DIR = Path(getenv("AE_PROFILE_DIR", str(PROJECT_DIR / ".chromium-profile"))).resolve()
+NAVIGATION_TIMEOUT = int(getenv("AE_NAVIGATION_TIMEOUT", "90"))
 
 
 def create_browser_options() -> ChromiumOptions:
@@ -21,8 +22,9 @@ def create_browser_options() -> ChromiumOptions:
     options.headless = False
     options.start_timeout = BROWSER_START_TIMEOUT
     options.webrtc_leak_protection = True 
+    options.add_argument('--window-size=1920,1080')
+    options.add_argument('--window-position=0,0')
     options.add_argument('--lang=ru-RU')
-    options.set_accept_languages('ru-RU,ru;q=0.9,en;q=0.8')
     options.add_argument(f"--user-data-dir={PROFILE_DIR}")
     angle_backend = getenv("AE_CHROMIUM_ANGLE")
     if angle_backend:
@@ -53,6 +55,7 @@ def create_browser_options() -> ChromiumOptions:
         'enable_do_not_track': False,
         'webrtc': {'ip_handling_policy': 'default', 'multiple_routes_enabled': True},
     }
+    options.set_accept_languages('ru-RU,ru,en-US,en')
     return options
 
 
