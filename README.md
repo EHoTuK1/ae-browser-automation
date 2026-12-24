@@ -17,6 +17,55 @@ Start-Process 'http://127.0.0.1:6081/'
 
 В Linux откройте [http://127.0.0.1:6081/](http://127.0.0.1:6081/) в локальном браузере. В noVNC доступны адресная строка, вкладки и DevTools. Закрытие страницы noVNC оставляет сеанс активным. Закрытие последнего окна Camoucat завершает браузерный сервис.
 
+## Запуск из Windows через WSL или SSH
+
+`extract.py` принимает `--target local` и `--target remote`. По умолчанию используется `local`. Скрипту нужен только Python, контейнеры по-прежнему запускаются тем же Compose-файлом. Команды ниже выполняются в PowerShell из каталога проекта. Для SSH нужен клиент OpenSSH в Windows.
+
+### Локальный WSL
+
+Docker Compose должен быть доступен в дистрибутиве WSL. Чтобы выбрать дистрибутив, передайте `--wsl-distro Ubuntu` перед командой. При запуске скрипта из терминала WSL Compose выполняется в том же дистрибутиве.
+
+```powershell
+uv run --no-project --python 3.11 python extract.py build
+uv run --no-project --python 3.11 python extract.py up
+uv run --no-project --python 3.11 python extract.py worker 'Firefox Playwright locators'
+```
+
+Откройте [http://127.0.0.1:6081/](http://127.0.0.1:6081/). Если задаёте `NOVNC_PORT` для локального запуска через WSL, поместите его в `.env` рядом с Compose-файлом.
+
+### Linux-сервер и noVNC
+
+Подготовьте Linux-сервер `amd64` с Docker Engine, Buildx и Compose. У SSH-пользователя должен работать `docker compose version` и быть доступ к Docker. Сервер SSH должен разрешать локальную переадресацию портов.
+
+1. Разместите рабочую копию проекта на сервере, например в `/home/user/experiment`. Клонируйте репозиторий или перенесите исходники через SFTP. При обновлении заменяйте код в этой серверной копии. Worker читает файлы из её каталога `worker/`.
+2. В PowerShell укажите адрес и путь к этой копии. Вместо `user@server` можно задать псевдоним из SSH-конфигурации, в том числе с нестандартным SSH-портом.
+
+   ```powershell
+   $env:EXTRACT_SSH_HOST = 'user@server'
+   $env:EXTRACT_REMOTE_DIR = '/home/user/experiment'
+   uv run --no-project --python 3.11 python extract.py --target remote build
+   uv run --no-project --python 3.11 python extract.py --target remote up
+   ```
+
+3. В отдельном окне PowerShell запустите туннель. Для туннеля достаточно адреса SSH.
+
+   ```powershell
+   uv run --no-project --python 3.11 python extract.py --target remote --ssh-host user@server tunnel
+   ```
+
+   Пока команда выполняется, откройте [http://127.0.0.1:6081/](http://127.0.0.1:6081/). Закройте туннель через **Ctrl+C**.
+
+4. В первом окне запустите worker. Сценарий поиска будет виден в noVNC. Чтобы прочитать текущие результаты без навигации, передайте `--current` после разделителя `--`.
+
+   ```powershell
+   uv run --no-project --python 3.11 python extract.py --target remote worker 'Firefox Playwright locators'
+   uv run --no-project --python 3.11 python extract.py --target remote worker -- --current
+   ```
+
+Команды `ps`, `logs` и `stop` работают с выбранной целью. Если на Windows уже занят порт 6081, задайте, например, `NOVNC_PORT=6082` в серверном `.env` до команды `up`. Откройте туннель с `tunnel --novnc-port 6082` и перейдите на [http://127.0.0.1:6082/](http://127.0.0.1:6082/). Номер порта с обеих сторон одинаковый из-за проверки Origin.
+
+При запуске задания непосредственно на сервере используйте Compose из того же каталога проекта, например `docker compose run --rm -T --name extract-worker worker --current`. Имя контейнера удерживает один одновременный запуск worker на сервере.
+
 ## Поиск и повторное подключение
 
 ```powershell
