@@ -26,6 +26,12 @@ async def main() -> None:
         persistent_context=True,
         user_data_dir=str(Path.home() / "profile" / "default"),
         passthrough=True,
+        addons=["/opt/singlefile"],
+        firefox_user_prefs={
+            "browser.download.folderList": 2,
+            "browser.download.dir": str(Path.home() / "snapshots"),
+            "browser.download.useDownloadDir": True,
+        },
         no_viewport=True,
         timeout=35000,
         handle_sigint=False,

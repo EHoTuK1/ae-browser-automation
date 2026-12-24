@@ -36,6 +36,24 @@ Worker использует единственную вкладку или оп�
 
 Для изменения сценария отредактируйте `worker/main.py` на хосте и снова выполните нужную команду `docker compose run`. Compose монтирует `worker/` в режиме только чтения. После изменения зависимостей достаточно `docker compose build worker`.
 
+## Снимки страниц
+
+При сборке образа `browser` устанавливается [SingleFile 1.48.1](https://addons.mozilla.org/en-US/firefox/addon/single-file/) из Mozilla Add-ons. Для уже запущенного проекта соберите образ и пересоздайте контейнер браузера.
+
+```powershell
+docker compose up -d --wait --build browser
+```
+
+В окне noVNC откройте нужную страницу и нажмите кнопку **SingleFile** на панели расширений. В Linux-сеансе также доступно сочетание **Ctrl+Alt+S**. Для автосохранения после загрузки страницы включите **Auto-save** в контекстном меню SingleFile для нужной вкладки.
+
+SingleFile сохраняет страницу одним HTML-файлом в `/home/browser/snapshots`. Это каталог загрузок Camoucat и точка монтирования именованного Docker-тома `snapshots`. Файлы сохраняются при пересоздании контейнера. Переменная `SNAPSHOTS_VOLUME` позволяет выбрать отдельный том для проверки.
+
+```powershell
+docker compose exec browser ls -lh /home/browser/snapshots
+New-Item -ItemType Directory -Force snapshots
+docker compose cp browser:/home/browser/snapshots/. ./snapshots
+```
+
 ## Управление
 
 ```powershell
@@ -55,7 +73,7 @@ docker compose up -d --wait browser
 
 Пока работает `browser`, повторные вызовы worker сохраняют URL, DOM, состояние JavaScript, cookies, localStorage и sessionStorage. Обновление кода worker само по себе не перезагружает страницу. Режим поиска выполняет навигацию по запросу, `--current` читает страницу на месте.
 
-После остановки самого браузера данные, записанные в профиль, остаются в томе. Это включает cookies с действующим сроком хранения и localStorage. Состояние JavaScript в памяти существует до завершения браузерного процесса. Для обычной остановки используйте `docker compose stop browser`. Ключ `docker compose down -v` удаляет тома, включая профиль.
+После остановки самого браузера данные, записанные в профиль, остаются в томе. Это включает cookies с действующим сроком хранения и localStorage. Состояние JavaScript в памяти существует до завершения браузерного процесса. Для обычной остановки используйте `docker compose stop browser`. Ключ `docker compose down -v` удаляет тома, включая профиль и снимки страниц.
 
 ## Доступ и SSH
 
@@ -69,16 +87,19 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:6081:127.0.0.1:6081 user@server
 
 Пока SSH-туннель открыт, используйте [http://127.0.0.1:6081/](http://127.0.0.1:6081/). У VNC и Playwright нет аутентификации. Доступ рассчитан на доверенные локальные процессы и контейнеры проекта.
 
+Часовой пояс Camoucat задан переменной TZ сервиса browser в Docker Compose. По умолчанию используется Asia/Krasnoyarsk (UTC+7).
+
 ## Постоянный профиль
 
 Рабочий каталог профиля внутри тома — `/home/browser/profile/default`. Имя тома переопределяется через `CAMOUCAT_PROFILE_VOLUME`. Для изолированной проверки можно задать отдельный том и имя проекта Compose.
 
 ```powershell
 $env:CAMOUCAT_PROFILE_VOLUME = 'experiment-camoucat-test-profile'
+$env:SNAPSHOTS_VOLUME = 'experiment-test-snapshots'
 $env:NOVNC_PORT = '6082'
 docker compose -p experiment-test up -d --wait browser
 docker compose -p experiment-test stop browser
-Remove-Item Env:CAMOUCAT_PROFILE_VOLUME, Env:NOVNC_PORT
+Remove-Item Env:CAMOUCAT_PROFILE_VOLUME, Env:SNAPSHOTS_VOLUME, Env:NOVNC_PORT
 ```
 
 Для переноса существующего профиля заранее создайте каталог `volume/backups` на хосте. На Linux UID 1000 должен иметь право записи в него. Экспорт отклоняется, если профиль занят или файл `profile.tar.gz` уже существует.
@@ -112,4 +133,5 @@ Camoucat 0.5.12 и Camoucore 0.8.3 запускаются через `AsyncCamou
 1. Запустите только browser. Проверьте статус `healthy`, откройте noVNC и убедитесь, что окно Camoucat отображается.
 2. Запустите worker с поиском и проследите за той же вкладкой в noVNC. После выхода worker повторите вызов с `--current`.
 3. Проверьте аварийное отключение клиента на локальной странице с изменённым DOM, JavaScript-переменной, cookies, localStorage и sessionStorage. Сравните состояние и число запросов документа до и после нового подключения без навигации.
-4. Пересоздайте browser с отдельным тестовым томом через `docker compose up -d --wait --force-recreate browser`. Посетите тот же origin и проверьте постоянные cookies и localStorage.
+4. В тестовом сеансе сохраните страницу через SingleFile и проверьте наличие HTML-файла в `/home/browser/snapshots`.
+5. Пересоздайте браузер в тестовом проекте через `docker compose -p experiment-test up -d --wait --force-recreate browser`. Проверьте наличие снимка. Посетите тот же origin и проверьте постоянные cookies и localStorage.

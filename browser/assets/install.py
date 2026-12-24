@@ -1,4 +1,4 @@
-"""Установка проверенной сборки Camoucat внутри образа."""
+"""Установка проверенной сборки Camoucat и расширения SingleFile."""
 
 import hashlib
 import shutil
@@ -32,4 +32,10 @@ if __name__ == "__main__":
         "https://github.com/daijro/camoucat/releases/download/v159.0-beta.48/camoucat-159.0-beta.48-lin.x86_64.zip",
         "712e6b1c7485e040ac12b37444730c59623b79276260b99bb7c77295ac6d170b",
         "/opt/camoucat",
+    )
+    install(
+        "singlefile.zip",
+        "https://addons.mozilla.org/firefox/downloads/file/5457563/single_file-1.48.1.xpi",
+        "d761e6b25841df1ba897f3b3869277e500cc10c7f6eb9a78e7b2dfd7232e06af",
+        "/opt/singlefile",
     )

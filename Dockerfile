@@ -36,7 +36,8 @@ ENV DISPLAY=:99 HOME=/home/browser LIBGL_ALWAYS_SOFTWARE=true GALLIUM_DRIVER=llv
 
 FROM desktop AS runtime
 RUN --mount=type=bind,source=browser/assets,target=/assets \
-    python3 /assets/install.py && test -x /opt/camoucat/camoucat
+    python3 /assets/install.py && test -x /opt/camoucat/camoucat \
+    && test -s /opt/singlefile/manifest.json
 ENV CAMOUCAT_EXECUTABLE_PATH=/opt/camoucat/camoucat
 
 FROM runtime AS camoucat
@@ -46,6 +47,7 @@ RUN --mount=type=bind,source=browser/model,target=/model python /model/install.p
 COPY --chmod=755 browser/start.sh /usr/local/bin/start-browser
 COPY --chmod=755 browser/profile.sh /usr/local/bin/profile
 COPY browser/browser.py browser/healthcheck.py ./
+RUN install -d -m 0700 -o browser -g browser /home/browser/snapshots
 USER browser
 ENTRYPOINT ["/usr/local/bin/start-browser"]
 CMD ["profile", "run"]

@@ -13,11 +13,13 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     environment:
+      TZ: Asia/Krasnoyarsk
       NOVNC_ORIGIN: http://127.0.0.1:${NOVNC_PORT:-6081}
     ports:
       - "127.0.0.1:${NOVNC_PORT:-6081}:6080"
     volumes:
       - camoucat_profile:/home/browser/profile
+      - snapshots:/home/browser/snapshots
       - playwright_endpoint:/run/playwright
     healthcheck:
       test: ["CMD", "python", "/app/healthcheck.py"]
@@ -47,4 +49,6 @@ services:
 volumes:
   camoucat_profile:
     name: ${CAMOUCAT_PROFILE_VOLUME:-experiment-camoucat-profile}
+  snapshots:
+    name: ${SNAPSHOTS_VOLUME:-snapshots}
   playwright_endpoint:
