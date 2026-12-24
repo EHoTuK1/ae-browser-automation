@@ -1,0 +1,33 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: Current File",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "python": "/app/.venv/bin/python",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Worker: Main",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/worker/main.py",
+            "python": "/app/.venv/bin/python",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Worker: Current Page",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/worker/main.py",
+            "python": "/app/.venv/bin/python",
+            "cwd": "${workspaceFolder}",
+            "args": ["--current"],
+            "console": "integratedTerminal"
+        }
+    ]
+}

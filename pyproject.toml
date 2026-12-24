@@ -1,0 +1,12 @@
+[project]
+name = "experiment"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "camoucat==0.5.12",
+]
+
+[dependency-groups]
+worker = ["playwright==1.62.0"]

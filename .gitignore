@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.py[cod]
+volume/
+browser/assets/*.zip
+.env

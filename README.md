@@ -1,0 +1,115 @@
+# Camoucat и Playwright в Docker
+
+`browser` держит один графический сеанс Camoucat с постоянным профилем. Окно доступно через noVNC. `worker` подключается через сеть Compose, выполняет сценарий в существующей вкладке, печатает результаты и завершает своё подключение. Браузер остаётся запущенным и доступным через noVNC между вызовами worker.
+
+## Запуск
+
+Нужны Docker с Linux-контейнерами `linux/amd64`, Compose с поддержкой `--wait` и интернет для первой сборки. В PowerShell перейдите в каталог проекта.
+
+```powershell
+Set-Location 'C:\Users\Admin\Documents\Study\Projects\experiment'
+docker compose build browser worker
+docker compose up -d --wait browser
+Start-Process 'http://127.0.0.1:6081/'
+```
+
+Проект Compose называется `extract`. Локальные образы называются `browser:local` и `worker:local`. Сервис `browser` использует именованный том `experiment-camoucat-profile`. Скрипт профиля блокирует одновременный запуск двух владельцев тома.
+
+В Linux откройте [http://127.0.0.1:6081/](http://127.0.0.1:6081/) в локальном браузере. В noVNC доступны адресная строка, вкладки и DevTools. Закрытие страницы noVNC оставляет сеанс активным. Закрытие последнего окна Camoucat завершает браузерный сервис.
+
+## Поиск и повторное подключение
+
+```powershell
+# Поиск Python Playwright documentation
+docker compose run --rm --name extract-worker worker
+
+# Поиск с другим запросом
+docker compose run --rm --name extract-worker worker 'Firefox Playwright locators'
+
+# Чтение текущей выдачи без навигации и отправки запроса
+docker compose run --rm --name extract-worker worker --current
+```
+
+Worker использует единственную вкладку или определяет активную по фокусу и видимости. Если Camoucat сообщает одинаковое состояние для нескольких окон, укажите номер вкладки в порядке Playwright, например `docker compose run --rm worker --current --tab 2`. Нумерация начинается с 1.
+
+Каждая строка stdout содержит заголовок и URL, разделённые табуляцией. Когда Google отдаёт промежуточную ссылку, в выдаче может быть адрес вида `google.com/goto`. При запросе согласия, CAPTCHA или таймауте worker печатает причину в stderr и завершается с ненулевым кодом. Состояние вкладки можно проверить через noVNC. Если Google запросил согласие, выберите вариант вручную и повторите команду поиска.
+
+Для изменения сценария отредактируйте `worker/main.py` на хосте и снова выполните нужную команду `docker compose run`. Compose монтирует `worker/` в режиме только чтения. После изменения зависимостей достаточно `docker compose build worker`.
+
+## Управление
+
+```powershell
+# Состояние сервисов и последние логи браузера
+docker compose ps -a
+docker compose logs --tail 60 browser
+
+# Остановить работающий worker из второго терминала
+docker stop extract-worker
+
+# Корректно остановить Camoucat и сохранить профиль
+docker compose stop browser
+
+# Поднять Camoucat с тем же профилем
+docker compose up -d --wait browser
+```
+
+Пока работает `browser`, повторные вызовы worker сохраняют URL, DOM, состояние JavaScript, cookies, localStorage и sessionStorage. Обновление кода worker само по себе не перезагружает страницу. Режим поиска выполняет навигацию по запросу, `--current` читает страницу на месте.
+
+После остановки самого браузера данные, записанные в профиль, остаются в томе. Это включает cookies с действующим сроком хранения и localStorage. Состояние JavaScript в памяти существует до завершения браузерного процесса. Для обычной остановки используйте `docker compose stop browser`. Ключ `docker compose down -v` удаляет тома, включая профиль.
+
+## Доступ и SSH
+
+Compose публикует только порт noVNC на `127.0.0.1`. Playwright слушает порт `8765` внутри сети Compose, а VNC слушает loopback контейнера. Используйте адрес `127.0.0.1` в браузере, поскольку websockify проверяет Origin. Переменная `NOVNC_PORT` позволяет сменить порт и соответствующий Origin.
+
+Из Windows подключитесь к Linux-серверу по SSH, заменив `user@server` своим адресом. Локальный порт 6081 должен быть свободен.
+
+```powershell
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:6081:127.0.0.1:6081 user@server
+```
+
+Пока SSH-туннель открыт, используйте [http://127.0.0.1:6081/](http://127.0.0.1:6081/). У VNC и Playwright нет аутентификации. Доступ рассчитан на доверенные локальные процессы и контейнеры проекта.
+
+## Постоянный профиль
+
+Рабочий каталог профиля внутри тома — `/home/browser/profile/default`. Имя тома переопределяется через `CAMOUCAT_PROFILE_VOLUME`. Для изолированной проверки можно задать отдельный том и имя проекта Compose.
+
+```powershell
+$env:CAMOUCAT_PROFILE_VOLUME = 'experiment-camoucat-test-profile'
+$env:NOVNC_PORT = '6082'
+docker compose -p experiment-test up -d --wait browser
+docker compose -p experiment-test stop browser
+Remove-Item Env:CAMOUCAT_PROFILE_VOLUME, Env:NOVNC_PORT
+```
+
+Для переноса существующего профиля заранее создайте каталог `volume/backups` на хосте. На Linux UID 1000 должен иметь право записи в него. Экспорт отклоняется, если профиль занят или файл `profile.tar.gz` уже существует.
+
+```powershell
+New-Item -ItemType Directory -Force volume/backups
+docker compose stop browser
+docker compose run --rm --no-deps -T -v ./volume/backups:/backup --entrypoint profile browser export
+Get-FileHash volume/backups/profile.tar.gz
+```
+
+Перенесите архив по защищённому каналу и проверьте SHA-256. Архив содержит приватные данные и должен храниться отдельно от Git, образов и снимков страниц. Импортируйте в новый том до первого запуска браузера с этим томом.
+
+```powershell
+$env:CAMOUCAT_PROFILE_VOLUME = 'experiment-camoucat-restored'
+docker compose build browser
+docker compose run --rm --no-deps -T -v ./volume/backups:/backup --entrypoint profile browser import
+docker compose up -d --wait browser
+```
+
+## Как устроено подключение
+
+Camoucat 0.5.12 и Camoucore 0.8.3 запускаются через `AsyncCamoucat` с `headless=False`, `passthrough=True`, `persistent_context=True`, `no_viewport=True` и отключённой телеметрией. Playwright 1.62.0 возвращает `Browser` через `context.browser`. Нативный `browser.bind()` публикует уже запущенный браузер в режиме совместного доступа, в котором `firefox.connect()` получает постоянный контекст и его вкладки. Worker завершает свой процесс Playwright после каждой команды. Жизненным циклом контекста владеет браузерный контейнер.
+
+`bind()` выдаёт новый путь WebSocket при каждом запуске. Browser атомарно записывает URL в отдельный служебный том, доступный worker только для чтения. Том профиля доступен только browser. Healthcheck открывает noVNC по HTTP, подключается к Playwright как новый клиент и проверяет наличие вкладки. Compose ждёт этого статуса перед запуском worker.
+
+Два образа собираются из одного Dockerfile. Worker содержит Python и зависимости клиента Playwright из группы `worker` в `uv.lock`. Browser использует проверенный архив Camoucat 159.0-beta.48, Xvfb 1366×768, Openbox, x11vnc, websockify и программный рендеринг Mesa llvmpipe. Если в `browser/assets/` и `browser/model/` есть локальные архивы, сборка использует их с прежней проверкой целостности. Оба контейнера работают от UID 1000 с отключёнными capabilities. Версии Python и пакетов задают `.python-version`, `pyproject.toml` и `uv.lock`.
+
+## Проверка после изменений
+
+1. Запустите только browser. Проверьте статус `healthy`, откройте noVNC и убедитесь, что окно Camoucat отображается.
+2. Запустите worker с поиском и проследите за той же вкладкой в noVNC. После выхода worker повторите вызов с `--current`.
+3. Проверьте аварийное отключение клиента на локальной странице с изменённым DOM, JavaScript-переменной, cookies, localStorage и sessionStorage. Сравните состояние и число запросов документа до и после нового подключения без навигации.
+4. Пересоздайте browser с отдельным тестовым томом через `docker compose up -d --wait --force-recreate browser`. Посетите тот же origin и проверьте постоянные cookies и localStorage.

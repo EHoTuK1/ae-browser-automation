@@ -1,0 +1,50 @@
+name: extract
+
+services:
+  browser:
+    platform: linux/amd64
+    build:
+      context: .
+      target: camoucat
+    image: browser:local
+    init: true
+    shm_size: 1gb
+    stop_grace_period: 30s
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      NOVNC_ORIGIN: http://127.0.0.1:${NOVNC_PORT:-6081}
+    ports:
+      - "127.0.0.1:${NOVNC_PORT:-6081}:6080"
+    volumes:
+      - camoucat_profile:/home/browser/profile
+      - playwright_endpoint:/run/playwright
+    healthcheck:
+      test: ["CMD", "python", "/app/healthcheck.py"]
+      start_period: 60s
+      start_interval: 2s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  worker:
+    profiles: [worker]
+    platform: linux/amd64
+    build:
+      context: .
+      target: worker
+    image: worker:local
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      browser:
+        condition: service_healthy
+    volumes:
+      - ./worker:/app/worker:ro
+      - playwright_endpoint:/run/playwright:ro
+
+volumes:
+  camoucat_profile:
+    name: ${CAMOUCAT_PROFILE_VOLUME:-experiment-camoucat-profile}
+  playwright_endpoint:

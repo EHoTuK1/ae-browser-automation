@@ -1,0 +1,8 @@
+*
+!browser/
+!browser/**
+!pyproject.toml
+!uv.lock
+!.python-version
+!worker/
+!worker/main.py

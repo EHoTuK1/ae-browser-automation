@@ -1,0 +1,25 @@
+{
+    "name": "Worker-dev",
+    "dockerComposeFile": [
+        "../docker-compose.yaml",
+        "docker-compose.dev.yml"
+    ],
+    "service": "worker",
+    "runServices": ["worker"],
+    "workspaceFolder": "/workspace",
+    "shutdownAction": "none",
+    "overrideCommand": false,
+    "remoteUser": "browser",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-python.vscode-pylance",
+                "ms-python.debugpy"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": "/app/.venv/bin/python"
+            }
+        }
+    }
+}

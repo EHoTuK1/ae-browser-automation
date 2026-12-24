@@ -1,0 +1,11 @@
+services:
+  worker:
+    entrypoint: ['sleep', 'infinity']
+    command: []
+    depends_on: !reset {}
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    init: true
+    environment:
+      PYTHONUNBUFFERED: "1"
